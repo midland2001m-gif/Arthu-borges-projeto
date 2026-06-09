@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Atire em um Avião</title>
+
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  font-family:Arial;
+  background:#87CEEB;
+}
+
+#menu{
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:linear-gradient(#1e3c72,#2a5298);
+  color:white;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  z-index:10;
+}
+
+#gameover{
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:black;
+  color:white;
+  display:none;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  z-index:20;
+}
+
+#jogador{
+  width:50px;
+  height:50px;
+  background:red;
+  position:absolute;
+  left:150px;
+  top:300px;
+  display:none;
+}
+
+#aviao{
+  width:60px;
+  height:30px;
+  background:gray;
+  position:absolute;
+  left:400px;
+  top:200px;
+  display:none;
+}
+
+.tiro{
+  width:6px;
+  height:15px;
+  background:yellow;
+  position:absolute;
+}
+
+#ui{
+  position:absolute;
+  left:10px;
+  top:10px;
+  background:rgba(255,255,255,0.85);
+  padding:8px;
+  border-radius:10px;
+  display:none;
+}
+
+button{
+  margin:5px;
+  padding:10px;
+}
+
+/* 🔥 BOTÕES GRANDES */
+#controles button{
+  width:110px;
+  height:110px;
+  font-size:40px;
+  border-radius:20px;
+}
+</style>
+</head>
+
+<body>
+
+<audio id="shootSound" src="https://actions.google.com/sounds/v1/weapons/laser.ogg"></audio>
+<audio id="killSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+
+<div id="menu">
+  <h1>✈️ ATIRE EM UM AVIÃO</h1>
+  <button onclick="startGame()">🚀 COMEÇAR</button>
+</div>
+
+<div id="gameover">
+  <h1>💀 GAME OVER</h1>
+  <button onclick="location.reload()">🔁 VOLTAR</button>
+</div>
+
+<div id="ui">
+❤️ Vida: <span id="vida">200</span><br>
+💰 Moedas: <span id="moedas">0</span><br>
+🏆 Nível: <span id="nivel">1</span><br>
+☠️ Kills: <span id="kills">0</span>
+</div>
+
+<div id="jogador"></div>
+<div id="aviao"></div>
+
+<div id="controles" style="position:fixed;bottom:20px;left:20px;display:none;">
+<button onclick="atirar()">🔫</button><br>
+<button onclick="mover(0,-20)">⬆</button><br>
+<button onclick="mover(-20,0)">⬅</button>
+<button onclick="mover(20,0)">➡</button><br>
+<button onclick="mover(0,20)">⬇</button>
+</div>
+
+<script>
+
+let jogador = document.getElementById("jogador");
+let aviao = document.getElementById("aviao");
+
+let x = 150, y = 300;
+let ax = 400, ay = 200;
+
+let vida = 200;
+let moedas = 0;
+let nivel = 1;
+let kills = 0;
+
+function startGame(){
+
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("gameover").style.display = "none";
+
+  document.getElementById("ui").style.display = "block";
+  document.getElementById("controles").style.display = "block";
+
+  jogador.style.display = "block";
+  aviao.style.display = "block";
+
+  vida = 200;
+  moedas = 0;
+  nivel = 1;
+  kills = 0;
+
+  atualizar();
+  loopAviao();
+}
+
+function mover(dx,dy){
+  x += dx;
+  y += dy;
+
+  jogador.style.left = x+"px";
+  jogador.style.top = y+"px";
+}
+
+function atirar(){
+
+  document.getElementById("shootSound").play();
+
+  let tiro = document.createElement("div");
+  tiro.className = "tiro";
+
+  let tx = x + 22;
+  let ty = y;
+
+  tiro.style.left = tx+"px";
+  tiro.style.top = ty+"px";
+
+  document.body.appendChild(tiro);
+
+  let loop = setInterval(()=>{
+
+    ty -= 10;
+    tiro.style.top = ty+"px";
+
+    if(
+      tx < ax + 60 &&
+      tx + 6 > ax &&
+      ty < ay + 30 &&
+      ty + 15 > ay
+    ){
+      document.getElementById("killSound").play();
+
+      kills++;
+      moedas += 10;
+
+      if(kills % 5 === 0){
+        nivel++;
+      }
+
+      respawn();
+
+      clearInterval(loop);
+      tiro.remove();
+      atualizar();
+    }
+
+    if(ty < 0){
+      tiro.remove();
+      clearInterval(loop);
+    }
+
+  },20);
+}
+
+function loopAviao(){
+
+  setInterval(()=>{
+
+    if(ax < x) ax += 2;
+    if(ax > x) ax -= 2;
+
+    if(ay < y) ay += 2;
+    if(ay > y) ay -= 2;
+
+    aviao.style.left = ax+"px";
+    aviao.style.top = ay+"px";
+
+    if(
+      ax < x + 50 &&
+      ax + 50 > x &&
+      ay < y + 50 &&
+      ay + 50 > y
+    ){
+      vida -= 1;
+      atualizar();
+
+      if(vida <= 0){
+        gameOver();
+      }
+    }
+
+  },20);
+}
+
+function respawn(){
+  ax = Math.random()*400;
+  ay = Math.random()*300;
+}
+
+function gameOver(){
+  document.getElementById("gameover").style.display = "flex";
+  document.getElementById("ui").style.display = "none";
+  document.getElementById("controles").style.display = "none";
+  jogador.style.display = "none";
+  aviao.style.display = "none";
+}
+
+function atualizar(){
+  document.getElementById("vida").innerText = vida;
+  document.getElementById("moedas").innerText = moedas;
+  document.getElementById("nivel").innerText = nivel;
+  document.getElementById("kills").innerText = kills;
+}
+
+atualizar();
+
+</script>
+
+</body>
+</html>
